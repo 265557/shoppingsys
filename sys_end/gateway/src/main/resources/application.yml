@@ -1,0 +1,81 @@
+server:
+  port: 9090
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: gateway
+  devtools:
+    restart:
+      enabled: true
+  profiles:
+    active: dev
+  cloud:
+    config:
+      fail-fast: true
+      name: ${spring.application.name}
+      profile: ${spring.profiles.active}
+      discovery:
+        enabled: true
+        service-id: ruoyi-config
+    gateway:
+
+      # ---------------------- 全局 CORS 配置（修复跨域的关键） ----------------------
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOriginPatterns: "*"      # ← 必须是这个
+            allowedMethods: "*"             # ← 不会报错
+            allowedHeaders: "*"             # ← 不会报错
+            allowCredentials: true          # ← 允许带 Cookie / Token
+
+      discovery:
+        locator:
+          enabled: true
+
+      routes:
+
+        - id: tm-goods
+          uri: lb://tm-goods
+          predicates:
+            - Path=/goods/**,/type/**
+          filters:
+            - StripPrefix=0
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+        - id: tm-notice
+          uri: lb://tm-notice
+          predicates:
+            - Path=/notice/**
+          filters:
+            - StripPrefix=0
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+        - id: tm-order
+          uri: lb://tm-order
+          predicates:
+            - Path=/cart/**,/collect/**,/comment/**,/orders/**
+          filters:
+            - StripPrefix=0
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+        - id: tm-system
+          uri: lb://tm-system
+          predicates:
+            - Path=/**
+          filters:
+            - StripPrefix=0
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+
+
+# 暴露监控端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
